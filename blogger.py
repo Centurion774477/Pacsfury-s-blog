@@ -23,8 +23,10 @@ def write_to_blogs(blogs):
     with open("blogs.json", "w") as w:
         json.dump(blogs, w, indent=2)
 
+
 def blogs_has_post(post_id):
     return any(b["id"] == post_id for b in read_blogs()["blogs"])
+
 
 def remove_post(post_id):
     blogs_content = read_blogs()
@@ -135,15 +137,17 @@ def get_id_from_title(title):
 
 # gather information
 given_title = input("What would you like to title this post?\n~> ")
-# todo: add a way to skip this; attach no tags
-tags  = input("List the tags you would like to attach, separated by a comma.\n~> ")
+tags        = input("List the tags you would like to attach, separated by a comma (type 'n' to skip tags).\n~> ")
 
-# gather or source all data needed for a post
-date = date.today().strftime('%Y-%m-%d')
+if tags.lower() == "n":
+    tags = ""
+
+# Gather and source all data needed for a post
+date    = date.today().strftime('%Y-%m-%d')
 post_id = get_id_from_title(given_title)
 content = get_html(given_file)
-tags = tags.split(",")
-tags = [tag.capitalize().strip() for tag in tags]
+tags    = tags.split(",")
+tags    = [tag.capitalize().strip().split(",") for tag in tags]
 
 post = {
     "id": post_id,
@@ -159,17 +163,29 @@ blogs_content = read_blogs()
 # append post to the blogs array
 blogs = blogs_content["blogs"]
 
-# check for a duplicate post
+# Check for a duplicate post
 if any(b["id"] == post_id for b in blogs):
     print("Looks like you're trying to upload a duplicate post.")
     print("A post with that ID already exists.")
     sys.exit(1)
 
+# Insert the post at the top
 blogs.insert(0, post)
 
-# write
 write_to_blogs(blogs_content)
 
+print("Successfully uploaded post!")
 
-print("Successfully uploaded post!"
-      "The next steps are to run `git add .`, `git commit -m 'added post'`, and `git push`")
+
+def run_git_actions():
+    subprocess.run(["git", "add", "."])
+    subprocess.run(["git", "commit", "-m", f"added post: {given_title}"])
+    subprocess.run(["git", "push"])
+
+
+print("Would you like to run the needed git actions? [y/N]")
+if input().lower() in ["y", '']:
+    run_git_actions()
+    print("Successfully ran git actions! Your post should be live now.")
+else:
+    print("Understood. The suggested next steps are to run `git add .`, `git commit -m 'added post'`, and `git push`")
