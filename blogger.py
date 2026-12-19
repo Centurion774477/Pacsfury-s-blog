@@ -190,7 +190,7 @@ print("Successfully uploaded post!")
 
 
 def run_git_actions():
-    subprocess.run(["git", "add", "."])
+    subprocess.run(["git", "add", "blogs.json"])
     subprocess.run(["git", "commit", "-m", f"added post: {given_title}"])
     subprocess.run(["git", "push"])
 
@@ -200,4 +200,4 @@ if input().lower() in ["y", '']:
     run_git_actions()
     print("Successfully ran git actions! Your post should be live now.")
 else:
-    print("Understood. The suggested next steps are to run `git add .`, `git commit -m 'added post'`, and `git push`")
+    print("Understood. The suggested next steps are to run `git add blogs.json`, `git commit -m 'added post'`, and `git push`")
