@@ -56,8 +56,7 @@ def remove_post(post_id):
 # blogger remove <post>
 if len(sys.argv) == 3 and sys.argv[1] == "remove":
     if remove_post(sys.argv[2]):
-        print("Successfully removed post. Remember to commit your changes!")
-        sys.exit(0)
+        print("Successfully removed post. Remember to commit your changes!"); sys.exit(0)
     else:
         print("No post with that ID exists — "
               "consider checking your spelling, and remember this searches by ID, not title.")
@@ -126,7 +125,7 @@ def get_html(file):
     return markdown.markdown(open(file).read())
 
 
-# if not being run in the right directory
+# If not being run in the right directory
 if not os.path.exists("blogs.json"):
     print("Blogger is intended to be ran in the blogs directory."
         "Please cd into that directory and then rerun Blogger.")
