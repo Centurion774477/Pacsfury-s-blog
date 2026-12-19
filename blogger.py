@@ -9,6 +9,9 @@ from pathlib import Path
 
 import markdown
 
+# If the user responds with any of these, they will be treated as a yes.
+agrees = ["y", "yes", '']
+
 # guard clauses
 if len(sys.argv) < 2:
     print("No file specified — please specify a file to transpile."); sys.exit(1)
@@ -34,15 +37,17 @@ def remove_post(post_id):
     # ask for confirmation if the post exists
     if blogs_has_post(post_id):
         confirmation = input(f"Are you sure you want to remove {post_id}? [Y/n] ").lower()
-        if confirmation not in ["y", ""]:
+        if confirmation not in agrees:
             sys.exit(1)
 
-    kept = [b for b in blogs_content["blogs"] if b["id"] != post_id]
+    # There's no need for an else branch here.
+    # If the post doesn't exist, there's nothing to delete, and thus the function returns false.
+
+    kept    = [b for b in blogs_content["blogs"] if b["id"] != post_id]
     removed = len(blogs_content["blogs"]) - len(kept)
 
     if removed:
-        blogs_content["blogs"] = kept
-        write_to_blogs(blogs_content)
+        blogs_content["blogs"] = kept; write_to_blogs(blogs_content)
         return True
     else:
         return False
@@ -85,25 +90,21 @@ def edit_post(post_id):
         sys.exit(1)
 
     blogs_content = read_blogs()
-    target_post = next(b for b in blogs_content["blogs"] if b["id"] == post_id)
+    target_post   = next(b for b in blogs_content["blogs"] if b["id"] == post_id)
 
     original_content = target_post["content"]
-
     new_content = open_in_editor(original_content)
 
-    # write new_content to the post and whatnot
-    target_post["content"] = new_content
-    write_to_blogs(blogs_content)
+    # Write new_content to the post and whatnot
+    target_post["content"] = new_content; write_to_blogs(blogs_content)
 
     print("Successfully edited the post! Remember to commit your changes!")
 
 
 if len(sys.argv) == 3 and sys.argv[1] == "edit":
-    edit_post(sys.argv[2])
-    sys.exit(0)
+    edit_post(sys.argv[2]); sys.exit(0)
 
 given_file = sys.argv[1]
-
 
 if not os.path.exists(given_file):
     print(f"File {given_file} does not exist."); sys.exit(1)
@@ -116,11 +117,11 @@ if os.path.getsize(given_file) == 0:
 if not Path(given_file).suffix == ".md":
     print("Looks like you didn't pass in a markdown file."
           "Are you sure you want to use this file? File: ", given_file)
-    if input("Are you sure? [y/n] ") != "y":
+    if input("Are you sure? [y/n] ") not in agrees:
         sys.exit(1)
 
 
-# markdown to html
+# Turn markdown into html
 def get_html(file):
     return markdown.markdown(open(file).read())
 
@@ -129,8 +130,10 @@ def get_html(file):
 if not os.path.exists("blogs.json"):
     print("Blogger is intended to be ran in the blogs directory."
         "Please cd into that directory and then rerun Blogger.")
+    sys.exit(1)
 
-
+# Generate an ID from a post's title.
+# This is especially needed so we don't have to ask the user for an ID
 def get_id_from_title(title):
     return "-".join(title.lower().split())
 
@@ -140,14 +143,17 @@ given_title = input("What would you like to title this post?\n~> ")
 tags        = input("List the tags you would like to attach, separated by a comma (type 'n' to skip tags).\n~> ")
 
 if tags.lower() == "n":
-    tags = ""
+    tags = []
 
 # Gather and source all data needed for a post
 date    = date.today().strftime('%Y-%m-%d')
 post_id = get_id_from_title(given_title)
 content = get_html(given_file)
-tags    = tags.split(",")
-tags    = [tag.capitalize().strip().split(",") for tag in tags]
+
+if ',' in tags:
+    tags = tags.split(",")
+
+tags = [tag.capitalize().strip() for tag in tags]
 
 post = {
     "id": post_id,
@@ -159,6 +165,12 @@ post = {
 
 # read
 blogs_content = read_blogs()
+
+# TODO: we should just do this in a loop;
+# It's stupid to throw away all of the other data just from one bad piece.
+if any(b["title"] == given_title for b in blogs_content["blogs"]):
+    print("A post already exists with that title. Please choose a different one.")
+    sys.exit(1)
 
 # append post to the blogs array
 blogs = blogs_content["blogs"]

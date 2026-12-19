@@ -16,3 +16,9 @@ python blogger.py <markdown file>
 Blogger will then ask you two questions and then you'll have a new post uploaded.
 New posts are added to the beginning of the posts array.
 Naturally, if you're using GitHub Pages, you'll still have to commit/push the changes.
+
+## Cheatsheet
+
+Here's a quick reference to Blogger's commands and usage:
+
+Work in Progress
