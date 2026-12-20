@@ -1,13 +1,6 @@
 {
   "blogs": [
     {
-      "id": "test",
-      "title": "test",
-      "date": "2026-12-18",
-      "tags": [],
-      "content": "<p>This post is a test for blogger</p>"
-    },
-    {
       "id": "c-won't-die",
       "title": "C Won't Die",
       "date": "2026-10-31",
