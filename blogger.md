@@ -13,9 +13,9 @@ python blogger.py <markdown file>
 
 (If you're running macOS or a GNU/Linux distro then you might use `python3` instead of `python`)
 
-Blogger will then ask you two questions and then you'll have a new post uploaded.
-New posts are added to the beginning of the posts array.
-Naturally, if you're using GitHub Pages, you'll still have to commit/push the changes.
+Blogger will then ask you two questions, and then you'll have a new post uploaded.
+New posts are added to the beginning of the posts array. 
+If you're using GitHub Pages, you'll still have to commit/push the changes.
 
 ## Cheatsheet
 
@@ -32,7 +32,9 @@ unless you are in a `venv` of some sort.
 
 First, you must write your post in a Markdown file. For this example, we'll use `post.md`:
 
-`python blogger.py post.md`
+```
+python blogger.py post.md
+```
 
 That's it. Uploading is the default action, so that's all you need to do. 
 You'll also be asked some questions for configuration, but they're pretty simple.
@@ -41,7 +43,9 @@ You'll also be asked some questions for configuration, but they're pretty simple
 
 To edit a post, invoke Blogger like this:
 
-`python blogger.py edit <id>`
+```
+python blogger.py edit <id>
+```
 
 Note we aren't referring to a file — the identifier used here is an ID.
 
@@ -59,6 +63,8 @@ with the post's current content. When you save your work, the post's content wil
 
 ### Delete a post:
 
-`python blogger.py remove <id>`
+```
+python blogger.py remove <id>
+```
 
 This uses the same exact method as editing a post — you identify the post by ID, not by title.

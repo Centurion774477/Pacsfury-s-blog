@@ -1,11 +1,12 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 from datetime import date
-from pathlib import Path
+from pathlib  import Path
 
 import markdown
 
@@ -16,14 +17,26 @@ agrees = ["y", "yes", '']
 if len(sys.argv) < 2:
     print("No file specified — please specify a file to transpile."); sys.exit(1)
 
+# If not being run in the right directory
+if not os.path.exists("blogs.json"):
+    print("Blogger is intended to be ran in the blogs directory."
+        "Please cd into that directory and then rerun Blogger.")
+    sys.exit(1)
+
+
+def run_git_actions(message):
+    subprocess.run(["git", "add", "blogs.json"])
+    subprocess.run(["git", "commit", "-m", message])
+    subprocess.run(["git", "push"])
+
 
 def read_blogs():
-    with open("blogs.json", "r") as r:
+    with open("blogs.json", "r", encoding="utf-8") as r:
         return json.load(r)
 
 
 def write_to_blogs(blogs):
-    with open("blogs.json", "w") as w:
+    with open("blogs.json", "w", encoding="utf-8") as w:
         json.dump(blogs, w, indent=2)
 
 
@@ -38,7 +51,7 @@ def remove_post(post_id):
     if blogs_has_post(post_id):
         confirmation = input(f"Are you sure you want to remove {post_id}? [Y/n] ").lower()
         if confirmation not in agrees:
-            sys.exit(1)
+            sys.exit(0)
 
     # There's no need for an else branch here.
     # If the post doesn't exist, there's nothing to delete, and thus the function returns false.
@@ -55,8 +68,17 @@ def remove_post(post_id):
 
 # blogger remove <post>
 if len(sys.argv) == 3 and sys.argv[1] == "remove":
-    if remove_post(sys.argv[2]):
-        print("Successfully removed post. Remember to commit your changes!"); sys.exit(0)
+    post_id = sys.argv[2]
+    if remove_post(post_id):
+        print("Successfully removed post.")
+        print("Would you like to run the needed git actions? [Y/n]")
+        if input().lower() in ["y", '']:
+            run_git_actions(f"removed post: {post_id}")
+            print("Successfully ran git actions! Your changes should be saved.")
+            sys.exit(0)
+        else:
+            print("Understood. The suggested next steps are to run `git add blogs.json`, `git commit -m 'removed post'`, and `git push`")
+            sys.exit(0)
     else:
         print("No post with that ID exists — "
               "consider checking your spelling, and remember this searches by ID, not title.")
@@ -64,6 +86,11 @@ if len(sys.argv) == 3 and sys.argv[1] == "remove":
 
 if len(sys.argv) == 2 and sys.argv[1] == "remove":
     print("Please specify a post ID to remove.")
+    sys.exit(1)
+
+if len(sys.argv) == 2 and sys.argv[1] == "edit":
+    print("Please specify a post ID to edit.")
+    sys.exit(1)
 
 
 # opens up a text editor so the user can edit the given text — to be used in edit_post
@@ -76,7 +103,7 @@ def open_in_editor(text):
 
     try:
         subprocess.run([editor, tmp_path], check=True)
-        with open(tmp_path) as f:
+        with open(tmp_path, encoding="utf-8") as f:
             return f.read()
     finally:
         os.unlink(tmp_path)
@@ -116,25 +143,21 @@ if os.path.getsize(given_file) == 0:
 if not Path(given_file).suffix == ".md":
     print("Looks like you didn't pass in a markdown file."
           "Are you sure you want to use this file? File: ", given_file)
-    if input("Are you sure? [y/n] ") not in agrees:
-        sys.exit(1)
+    if input("Are you sure? [Y/n] ").strip().lower() not in agrees:
+        sys.exit(0)
 
 
 # Turn markdown into html
 def get_html(file):
-    return markdown.markdown(open(file).read())
+    with open(file, "r", encoding="utf-8") as f:
+        content = f.read()
+    return markdown.markdown(content)
 
-
-# If not being run in the right directory
-if not os.path.exists("blogs.json"):
-    print("Blogger is intended to be ran in the blogs directory."
-        "Please cd into that directory and then rerun Blogger.")
-    sys.exit(1)
 
 # Generate an ID from a post's title.
 # This is especially needed so we don't have to ask the user for an ID
 def get_id_from_title(title):
-    return "-".join(title.lower().split())
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 
 
 # gather information
@@ -143,26 +166,29 @@ tags        = input("List the tags you would like to attach, separated by a comm
 
 if tags.lower() == "n":
     tags = []
+else:
+    tags = [t.strip() for t in tags.split(",") if t.strip()]
 
 # Gather and source all data needed for a post
-date    = date.today().strftime('%Y-%m-%d')
-post_id = get_id_from_title(given_title)
-content = get_html(given_file)
+post_date = date.today().strftime('%Y-%m-%d')
+post_id   = get_id_from_title(given_title)
+content   = get_html(given_file)
 
-if ',' in tags:
-    tags = tags.split(",")
+# This is just a placeholder message for now
+# It's mostly fine inasmuch as this is such a rare case and nobody is psychotic enough to make a title only '!!!'
+if post_id == "":
+    print("Something went wrong when processing your post ID."); sys.exit(1)
 
-tags = [tag.capitalize().strip() for tag in tags]
+# TODO: filter out duplicate tags (which, once again, no sane user would ever sabotage themselves with)
 
 post = {
     "id": post_id,
     "title": given_title,
-    "date": date,
+    "date": post_date,
     "tags": tags,
     "content": content
 }
 
-# read
 blogs_content = read_blogs()
 
 # TODO: we should just do this in a loop;
@@ -187,16 +213,9 @@ write_to_blogs(blogs_content)
 
 print("Successfully uploaded post!")
 
-
-def run_git_actions():
-    subprocess.run(["git", "add", "blogs.json"])
-    subprocess.run(["git", "commit", "-m", f"added post: {given_title}"])
-    subprocess.run(["git", "push"])
-
-
-print("Would you like to run the needed git actions? [y/N]")
+print("Would you like to run the needed git actions? [y/n]")
 if input().lower() in ["y", '']:
-    run_git_actions()
+    run_git_actions(f"added post: {given_title}")
     print("Successfully ran git actions! Your post should be live now.")
 else:
     print("Understood. The suggested next steps are to run `git add blogs.json`, `git commit -m 'added post'`, and `git push`")
